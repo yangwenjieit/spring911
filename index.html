@@ -56,10 +56,11 @@ footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);f
         <textarea id="input" placeholder="把 Spring Boot 启动失败日志或异常堆栈粘贴到这里……&#10;&#10;例：org.springframework.beans.factory.UnsatisfiedDependencyException: Error creating bean with name 'userController' …"></textarea>
         <div class="row">
           <button class="btn" id="run">开始急救</button>
-          <button class="btn ghost" id="sample">填入示例</button>
+          <select class="btn ghost" id="sampleSel" aria-label="选择示例"><option value="bean">示例：Bean 注入失败</option><option value="db">示例：数据库连不上</option><option value="npe">示例：空指针 NPE</option></select>
+        <button class="btn ghost" id="sample">填入示例</button>
           <button class="btn ghost" id="clear">清空</button>
         </div>
-        <p class="muted">解析全程在本地完成，不发任何网络请求。不放心可以断网后再粘贴，功能照常。</p>
+        <p class="muted">日志解析全程在本地完成、不上传。不放心可以等页面打开后断网再粘贴，解析照常；页面仅带匿名访客计数，不收集日志内容。</p>
       </div>
       <div class="card">
         <h3>2 · 诊断摘要</h3>
@@ -83,7 +84,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);f
     <div class="grid">
       <div class="card"><h3>日志里藏着你的密钥</h3><p class="muted">JDBC 连接串、密码、token、内网 IP 经常混在堆栈和配置回显里。急救站先脱敏，再生成提示词，你粘出去的已经是干净版本。</p></div>
       <div class="card"><h3>AI 看不懂 300 行堆栈的重点</h3><p class="muted">真正的根因通常在最后一层 Caused by，关键帧是你自己那几行。我们把这两样拎出来，AI 不再对着框架源码瞎猜。</p></div>
-      <div class="card"><h3>Spring 专属排查清单</h3><p class="muted">Bean 注入失败、循环依赖、事务不生效、LazyInitialization、403、端口占用……每类异常附一份先查清单，很多问题不用问 AI 就定位了。</p></div>
+      <div class="card"><h3>Spring 专属排查清单</h3><p class="muted">Bean 注入失败、循环依赖、配置占位符、JSON 反序列化、参数校验、Redis 连不上、事务不生效、403、端口占用……15 类异常每类附一份先查清单，很多问题不用问 AI 就定位了。</p></div>
       <div class="card"><h3>零成本、零注册</h3><p class="muted">不调用任何 AI 接口，不收你的 key，不用注册。用你自己已有的 AI 订阅或免费额度完成最后一步诊断。</p></div>
     </div>
   </section>
@@ -113,8 +114,8 @@ footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);f
 
   <section id="faq">
     <h2>常见问题</h2>
-    <details><summary>我的日志会被上传吗？</summary><p class="muted">不会。本页是纯静态页面，解析代码只在你的浏览器里运行，没有后端、没有统计脚本收集日志内容。断网打开也能用。</p></details>
-    <details><summary>脱敏都处理什么？</summary><p class="muted">password / token / secret / Authorization 等键值、JDBC 连接串里的账号密码、邮箱、手机号、内网与公网 IP、长串疑似密钥。脱敏不是万无一失，复制前请再扫一眼提示词里有没有公司内部域名或表名不想外发的。</p></details>
+    <details><summary>我的日志会被上传吗？</summary><p class="muted">不会。本页是纯静态页面，解析代码只在你的浏览器里运行、没有后端，日志内容不离开你的浏览器。页面带一个匿名访客计数（只数访问量，不收集日志内容）。页面打开后断网，解析功能照常。</p></details>
+    <details><summary>脱敏都处理什么？</summary><p class="muted">password / token / secret / Authorization / Cookie 等键值（含 JSON 格式）、JDBC / Redis / MongoDB 等连接串里的账号密码、sk- 类密钥、邮箱、手机号、身份证号、内网与公网 IP、长串疑似密钥。脱敏不是万无一失，复制前请再扫一眼提示词里有没有公司内部域名或表名不想外发的。</p></details>
     <details><summary>支持哪些 AI？</summary><p class="muted">生成的提示词是通用文本，Claude Code、Cursor、DeepSeek、通义、Kimi 都能直接粘。提示词里已写明要求 AI 先定位根因、再给最小改动方案。</p></details>
     <details><summary>规则包什么时候交付？</summary><p class="muted">预售中，首版最晚 2026 年 12 月 27 日前交付，下载链接发在爱发电方案专属动态里，购买后即可领取。</p></details>
   </section>
@@ -132,17 +133,28 @@ var RULES=[
  {k:/UnsatisfiedDependencyException|NoSuchBeanDefinitionException|BeanCreationException|BeanCurrentlyInCreationException|circular/i,t:"Bean 注入 / 创建失败",c:["看最后一层 Caused by，它才是真根因，别盯着最外层","被注入的类有没有 @Component/@Service/@Repository，或是否被 @ComponentScan 扫到（包路径是否在启动类同级或子级）","构造器注入是否形成循环依赖：A 依赖 B、B 又依赖 A，改 setter/字段注入或拆类","同类型多个 Bean 时是否缺 @Qualifier/@Primary","依赖的配置项（@Value / @ConfigurationProperties）是否缺失或类型不匹配"]},
  {k:/NullPointerException/i,t:"空指针 NPE",c:["定位堆栈里第一行你自己的代码，那一行哪个变量可能是 null","是查询结果为 null、还是注入没成功（手动 new 的对象里 @Autowired 字段必为 null）","MyBatis 查询无结果返回 null 还是空集合，调用方有没有判空","Optional / 集合的 .get()、拆箱 Integer 为 null"]},
  {k:/LazyInitializationException|could not initialize proxy/i,t:"懒加载异常",c:["访问懒加载属性时 Session 是否已关闭（Controller/序列化阶段最常见）","Service 方法有没有 @Transactional，事务边界是否覆盖到访问点","改 fetch join / @EntityGraph，或在事务内转 DTO 再返回","open-in-view 是否被关掉（spring.jpa.open-in-view=false）"]},
- {k:/403|Forbidden|AccessDenied|Authentication/i,t:"403 / 鉴权失败",c:["请求有没有带 token，token 是否过期、签名密钥是否一致","Spring Security 过滤器链顺序与 permitAll 路径是否匹配（含 context-path）","是 CSRF 拦截还是权限不足：看响应体和日志里的 AccessDenied 原因","网关/前端代理有没有把 Authorization 头转发过去"]},
+ {k:/\b403\b|Forbidden|AccessDenied|AuthenticationException|BadCredentials/i,t:"403 / 鉴权失败",c:["请求有没有带 token，token 是否过期、签名密钥是否一致","Spring Security 过滤器链顺序与 permitAll 路径是否匹配（含 context-path）","是 CSRF 拦截还是权限不足：看响应体和日志里的 AccessDenied 原因","网关/前端代理有没有把 Authorization 头转发过去"]},
  {k:/Port .* already in use|BindException|Address already in use/i,t:"端口被占用",c:["查占用进程：lsof -i:端口 或 netstat -ano | findstr 端口","是上一个没退干净的实例，还是别的服务","临时改 server.port 验证，长期把端口写进配置分环境管理"]},
  {k:/Communications link failure|Connection refused|HikariPool|CannotGetJdbcConnection|SQLTransientConnection/i,t:"数据库连不上",c:["连接串 host/port/库名对不对，本地与服务器网络是否通（telnet/nc 先测）","账号密码、驱动版本与 MySQL 8 的 caching_sha2_password 兼容问题","连接池是否耗尽：Hikari maximum-pool-size 与慢 SQL、未释放连接","时区参数 serverTimezone、useSSL 等连接串参数"]},
  {k:/BadSqlGrammar|SQLSyntaxError|Unknown column|Table .* doesn't exist/i,t:"SQL / 表结构错误",c:["把报错 SQL 拿到数据库客户端单独执行，先分清是 SQL 错还是参数错","表名/列名与实体映射是否一致，环境之间 DDL 是否同步","MyBatis 的 #{} 与 ${} 用法、动态 SQL 拼接出的实际语句（开 SQL 日志看）"]},
  {k:/Transaction|rollback|read-only/i,t:"事务问题",c:["@Transactional 是否加在 public 方法上、自调用是否绕过代理（同类内部调用不走事务）","异常是否被 catch 吞掉导致不回滚；受检异常默认不回滚，需 rollbackFor","事务传播行为与数据源是否一致（多数据源时 transactionManager 指定对不对）"]},
  {k:/ClassNotFound|NoSuchMethod|NoClassDefFound|IncompatibleClassChange/i,t:"依赖冲突 / 类找不到",c:["mvn dependency:tree 查冲突版本，Spring Boot 版本与三方库是否匹配","是编译期有、运行期没打进包，还是 scope 写成了 provided/test","清理本地仓库对应包后重新构建，排除损坏的 jar"]},
  {k:/OutOfMemory|Java heap space|GC overhead/i,t:"内存溢出",c:["先看是堆、元空间还是直接内存，留 heap dump 再重启","查大集合全量加载、导出 Excel、缓存无上限增长","容器内存限制与 -Xmx 是否匹配，JVM 是否感知 cgroup 限额"]},
- {k:/404|No static resource|NoResourceFound/i,t:"404 路由问题",c:["请求路径与 @RequestMapping 是否一致，context-path 有没有多一层","Controller 包是否被扫描到，类上有没有 @RestController","静态资源路径与 spring.web.resources 配置"]}
+ {k:/\b404\b|No static resource|NoResourceFound|NoHandlerFound/i,t:"404 路由问题",c:["请求路径与 @RequestMapping 是否一致，context-path 有没有多一层","Controller 包是否被扫描到，类上有没有 @RestController","静态资源路径与 spring.web.resources 配置"]}
+,
+ {k:/Could not resolve placeholder|PlaceholderResolutionException|Failed to bind properties|BindException: Failed/i,t:"配置占位符 / 绑定失败",c:["报错里点名的 ${...} 占位符在 application.yml / 环境变量里有没有对应项，拼写与层级对不对","是哪个 profile 在生效（spring.profiles.active），该 profile 的配置文件有没有被加载","占位符默认值写法 ${key:default}，冒号后别漏；值里含特殊字符时 YAML 要加引号","@ConfigurationProperties 绑定失败看字段类型与配置值类型是否匹配（如把字符串写给了数字/枚举）"]},
+ {k:/HttpMessageNotReadable|InvalidFormatException|MismatchedInputException|JsonParseException|Cannot deserialize/i,t:"JSON 反序列化失败",c:["看报错点名的字段与目标类型：前端传的是字符串、后端要数字/日期/枚举，最常见","日期格式与 @JsonFormat / 全局 ObjectMapper 配置是否一致，时区别漏","枚举值大小写与后端定义是否完全一致","请求体是不是合法 JSON（多逗号、单引号、注释），Content-Type 是否为 application/json"]},
+ {k:/MethodArgumentNotValid|ConstraintViolationException|BindException: org\.springframework\.validation/i,t:"参数校验失败",c:["看报错里列出的字段名与校验注解（@NotBlank/@Size/@Pattern 等），逐个对照请求参数","Controller 参数上有没有加 @Valid/@Validated，没加则校验不触发、加了没处理异常则直接 400/500","嵌套对象要级联校验：内层字段也要加 @Valid","分组校验（groups）是否与当前场景匹配"]},
+ {k:/RedisConnectionFailure|Unable to connect to Redis|LettuceConnectionFactory|RedisCommandTimeout/i,t:"Redis 连不上",c:["host/port/密码/库号（database）对不对，本地与服务器网络是否通","Redis 是否开了 requirepass、protected-mode 或绑了 127.0.0.1 导致远程连不上","Lettuce 连接超时与连接池配置，慢命令是否堵住连接","云 Redis 的白名单/安全组有没有放行当前机器 IP"]}
 ];
 function desensitize(s){
-  var n=0;function rep(re,to){s=s.replace(re,function(){n++;return to;});}
+  var n=0;function rep(re,to){s=s.replace(re,function(){var args=arguments;if(typeof to==="function")return to.apply(null,args);n++;return to.replace(/\$(\d)/g,function(_,i){return args[+i]||"";});});}
+  rep(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,"***PRIVATE KEY***");
+  rep(/((?:redis|rediss|mongodb(?:\+srv)?|amqp|mysql|postgres(?:ql)?|https?):\/\/[^:\s/@]*:)[^@\s/]+@/gi,"$1***@");
+  rep(/((?:"|')(?:password|passwd|pwd|token|secret|api[_-]?key|access[_-]?key|authorization)(?:"|')\s*:\s*(?:"|'))[^"']+((?:"|'))/gi,"$1***$2");
+  rep(/((?:cookie|set-cookie)\s*:\s*)[^\r\n]+/gi,"$1***");
+  rep(/\bsk-[A-Za-z0-9_\-]{12,}/g,"sk-***");
+  rep(/\b\d{17}[\dXx]\b/g,"******************");
   rep(/(jdbc:[^\s"']*?)([?&](?:user|password)=)[^&\s"']+/gi,"$1$2***");
   rep(/((?:password|passwd|pwd|token|secret|api[_-]?key|access[_-]?key|authorization)\s*[:=]\s*)(?:Bearer\s+)?[^\s,;}"']+/gi,"$1***");
   rep(/\bBearer\s+[A-Za-z0-9._\-]{8,}/g,"Bearer ***");
@@ -156,20 +168,29 @@ function parseLog(raw){
   var lines=raw.split(/\r?\n/);
   var causes=[],frames=[],seen={};
   lines.forEach(function(line){
-    var m=line.match(/(?:Caused by:\s*)?([a-zA-Z_$][\w$]*(?:\.[a-zA-Z_$][\w$]*)+(?:Exception|Error|Throwable))\s*:\s*(.*)/);
-    if(m&&/Caused by:/.test(line)||m&&causes.length===0&&/Exception|Error/.test(m[1])){var key=m[1]+m[2];if(!seen[key]){seen[key]=1;causes.push({type:m[1],msg:m[2].trim()});}}
-    var f=line.match(/^\s*at\s+([\w$.<>]+)\(([^)]*)\)/);
+    var m=line.match(/(?:Caused by:\s*)?([a-zA-Z_$][\w$]*(?:\.[a-zA-Z_$][\w$]*)+(?:Exception|Error|Throwable))(?:\s*:\s*(.*))?\s*$/);
+    if(m&&(/Caused by:/.test(line)||causes.length===0)){var key=m[1]+(m[2]||"");if(!seen[key]){seen[key]=1;causes.push({type:m[1],msg:(m[2]||"").trim()});}}
+    var f=line.match(/^\s*at\s+(?:[\w.]+\/)?([\w$.<>]+)\(([^)]*)\)/);
     if(f)frames.push({method:f[1],loc:f[2]});
   });
   var own=frames.filter(function(fr){return !FRAMEWORK_PREFIXES.some(function(p){return fr.method.indexOf(p)===0;});});
   var root=causes.length?causes[causes.length-1]:null;
-  var rule=null;for(var i=0;i<RULES.length;i++){if(RULES[i].k.test(raw)){rule=RULES[i];break;}}
+  var rule=null;
+  var scopes=[];if(root)scopes.push(root.type+" "+root.msg);
+  for(var j=causes.length-1;j>=0;j--)scopes.push(causes[j].type+" "+causes[j].msg);
+  scopes.push(raw);
+  outer:for(var a=0;a<scopes.length;a++){for(var i=0;i<RULES.length;i++){if(RULES[i].k.test(scopes[a])){rule=RULES[i];break outer;}}}
   return {causes:causes,frames:frames,own:own.slice(0,12),root:root,rule:rule};
 }
 function buildPrompt(raw){
   var d=desensitize(raw),p=parseLog(d.text);
   var out=[];
   out.push("你是资深 Spring Boot 工程师。下面是我项目的一个报错，请按要求排查。");
+  var ver=[];var vm=d.text.match(/Spring Boot[^\n]*?\(v([\d.]+)\)/i)||d.text.match(/spring-boot[^\n]*?([23]\.\d+\.\d+)/i);
+  if(vm)ver.push("Spring Boot "+vm[1]);
+  var jv=d.text.match(/Java version:\s*([\d._]+)/i)||d.text.match(/(?:using|with) Java\s+([\d.]+)/i);
+  if(jv)ver.push("Java "+jv[1]);
+  if(ver.length){out.push("");out.push("环境："+ver.join(" / "));}
   out.push("");
   out.push("## 异常链（外层 → 根因）");
   if(p.causes.length)p.causes.forEach(function(c,i){out.push((i+1)+". "+c.type+(c.msg?": "+c.msg:""));});
@@ -181,7 +202,8 @@ function buildPrompt(raw){
   if(p.rule){out.push("");out.push("## 已初步判断类型："+p.rule.t);out.push("我已/将先查：");p.rule.c.forEach(function(c){out.push("- "+c);});}
   out.push("");
   out.push("## 脱敏后的原始日志（关键部分）");
-  var body=d.text.split(/\r?\n/).filter(function(l){return l.trim();}).slice(0,80).join("\n");
+  var allLines=d.text.split(/\r?\n/).filter(function(l){return l.trim();});
+  var body=allLines.length>80?allLines.slice(0,40).concat(["…（中间省略 "+(allLines.length-80)+" 行框架堆栈）…"],allLines.slice(-40)).join("\n"):allLines.join("\n");
   out.push(body);
   out.push("");
   out.push("## 请你这样回答");
@@ -191,7 +213,7 @@ function buildPrompt(raw){
   out.push("4. 最后给一条防复发建议（如配置、校验或测试）。");
   return {prompt:out.join("\n"),parsed:p,desensitized:d.count};
 }
-var SAMPLE=[
+var SAMPLES={bean:[
 "2026-12-15 10:21:33.412 ERROR 12345 --- [main] o.s.b.d.LoggingFailureAnalysisReporter :",
 "",
 "APPLICATION FAILED TO START",
@@ -204,11 +226,25 @@ var SAMPLE=[
 "\tat com.example.demo.DemoApplication.main(DemoApplication.java:12)",
 "spring.datasource.url=jdbc:mysql://192.168.1.10:3306/demo?user=root&password=MyPass123",
 "Authorization: Bearer abcdef1234567890XYZtoken"
-].join("\n");
+].join("\n"),
+db:[
+"org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'dataSource'",
+"\tat com.example.demo.config.DataSourceConfig.dataSource(DataSourceConfig.java:31)",
+"Caused by: com.mysql.cj.jdbc.exceptions.CommunicationsException: Communications link failure",
+"Caused by: java.net.ConnectException: Connection refused: connect",
+"spring.datasource.url=jdbc:mysql://10.0.0.8:3306/demo?user=app&password=DbPass456"
+].join("\n"),
+npe:[
+"java.lang.NullPointerException: Cannot invoke \"String.length()\" because \"name\" is null",
+"\tat com.example.demo.service.UserService.register(UserService.java:57)",
+"\tat com.example.demo.controller.UserController.create(UserController.java:34)",
+"\tat org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1014)"
+].join("\n")};
+var SAMPLE=SAMPLES.bean;
 if(typeof document!=="undefined"){
   var $=function(id){return document.getElementById(id);};
   function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
-  $("sample").onclick=function(){$("input").value=SAMPLE;run();};
+  $("sample").onclick=function(){$("input").value=SAMPLES[$("sampleSel").value]||SAMPLE;run();};
   $("clear").onclick=function(){$("input").value="";$("output").textContent="等待解析……";$("summary").innerHTML='<span class="muted">已清空。</span>';$("checklist").innerHTML='<span class="muted">—</span>';};
   function run(){
     var raw=$("input").value.trim();
@@ -233,7 +269,7 @@ if(typeof document!=="undefined"){
     function fallback(){var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){$("copied").textContent="复制失败，请手动全选复制。";}document.body.removeChild(ta);}
   };
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={desensitize:desensitize,parseLog:parseLog,buildPrompt:buildPrompt,SAMPLE:SAMPLE};}
+if(typeof module!=="undefined"&&module.exports){module.exports={desensitize:desensitize,parseLog:parseLog,buildPrompt:buildPrompt,SAMPLE:SAMPLE,SAMPLES:SAMPLES,RULES:RULES};}
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "7611b86a775942a1980446987e6e2106"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
